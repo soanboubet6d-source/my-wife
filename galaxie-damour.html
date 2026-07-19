@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Galaxie d'Amour</title>
+<style>
+  :root{
+    --bg: #05010a;
+    --nebula-a: #ff2d78;
+    --nebula-b: #7b1fa2;
+    --gold: #ffd27a;
+    --ink: #fff3f8;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background: var(--bg);
+    font-family: 'Georgia', 'Times New Roman', serif;
+    overflow-x:hidden;
+    color:var(--ink);
+  }
+  .stage{
+    position:relative;
+    width:100%;
+    min-height:100vh;
+    overflow:hidden;
+    background:
+      radial-gradient(ellipse at 50% 30%, rgba(255,45,120,0.18), transparent 60%),
+      radial-gradient(ellipse at 20% 80%, rgba(123,31,162,0.15), transparent 55%),
+      var(--bg);
+  }
+  canvas#stars{
+    position:absolute; inset:0; width:100%; height:100%; display:block;
+  }
+  canvas#heart{
+    position:absolute; inset:0; width:100%; height:100%; display:block; pointer-events:none;
+  }
+
+  .topbar{
+    position:relative; z-index:5;
+    display:flex; flex-direction:column; align-items:center;
+    padding: 28px 20px 6px;
+    text-align:center;
+  }
+  .eyebrow{
+    letter-spacing:0.35em;
+    font-size:11px;
+    text-transform:uppercase;
+    color:#ffb3cf;
+    font-family: 'Courier New', monospace;
+    opacity:0.8;
+  }
+  .title-script{
+    font-family: 'Brush Script MT', 'Segoe Script', cursive;
+    font-size:44px;
+    line-height:1;
+    margin: 6px 0 2px;
+    background: linear-gradient(90deg, #ffd27a, #ff2d78 55%, #ff8ac2);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter: drop-shadow(0 0 18px rgba(255,45,120,0.45));
+  }
+  .name-line{
+    font-size:15px;
+    color:#ffe1ec;
+    opacity:0.85;
+  }
+  .name-input{
+    background:transparent;
+    border:none;
+    border-bottom:1px dashed rgba(255,210,122,0.6);
+    color:var(--gold);
+    font-family:inherit;
+    font-size:15px;
+    text-align:center;
+    padding:2px 6px;
+    width: 160px;
+  }
+  .name-input:focus{ outline:none; border-bottom-color:#ff2d78; }
+
+  .tiny-hint{
+    position:relative; z-index:5;
+    text-align:center;
+    font-family:'Courier New', monospace;
+    font-size:16px;
+    letter-spacing:0.06em;
+    color:#c9b6d0;
+    opacity:0.9;
+    margin: 4px 0 8px;
+  }
+
+  .gallery-zone{
+    position:relative; z-index:4;
+    height: 78vh;
+    min-height:520px;
+  }
+
+  .photo-card{
+    position:absolute;
+    width:74px; height:74px;
+    border-radius:6px;
+    border: 2px solid rgba(255,255,255,0.85);
+    box-shadow: 0 0 0 1px rgba(255,45,120,0.4), 0 8px 22px rgba(0,0,0,0.55);
+    background-size:cover;
+    background-position:center;
+    animation: drift 7s ease-in-out infinite;
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px;
+    background-color:#1a0a14;
+    cursor:pointer;
+  }
+
+  .orbit-wrap{
+    position:absolute;
+    left:50%; top:50%;
+    width:0; height:0;
+    pointer-events:none;
+    animation: orbitSpin 1.8s linear;
+  }
+  .orbit-heart{
+    position:absolute;
+    left:0; top:0;
+    transform: translate(-50%,-50%) rotate(var(--a,0deg)) translateX(var(--rad,55px));
+    font-size:16px;
+    color:#ff2d78;
+    text-shadow: 0 0 8px rgba(255,45,120,0.9);
+    opacity:0.95;
+  }
+  @keyframes orbitSpin{
+    0%{ transform: rotate(0deg) scale(0.6); opacity:0; }
+    15%{ opacity:1; }
+    85%{ opacity:1; }
+    100%{ transform: rotate(360deg) scale(1); opacity:0; }
+  }
+
+  .click-message{
+    position:absolute;
+    left:50%; top:-30px;
+    transform: translateX(-50%);
+    font-family:'Brush Script MT', cursive;
+    font-size:16px;
+    color:#ffd27a;
+    white-space:nowrap;
+    text-shadow: 0 0 10px rgba(255,45,120,0.9);
+    opacity:0;
+    animation: msgPop 1.8s ease forwards;
+    pointer-events:none;
+  }
+  @keyframes msgPop{
+    0%{ opacity:0; transform: translateX(-50%) translateY(6px) scale(0.85); }
+    20%{ opacity:1; transform: translateX(-50%) translateY(-4px) scale(1.05); }
+    75%{ opacity:1; transform: translateX(-50%) translateY(-10px) scale(1); }
+    100%{ opacity:0; transform: translateX(-50%) translateY(-22px) scale(0.95); }
+  }
+  .photo-card .label{
+    position:absolute;
+    bottom:-20px;
+    font-family:'Brush Script MT', cursive;
+    font-size:13px;
+    color:#ffd8e6;
+    white-space:nowrap;
+    text-shadow:0 0 6px rgba(255,45,120,0.8);
+  }
+
+  @keyframes drift{
+    0%,100%{ transform: translateY(0px) rotate(var(--r,0deg)); }
+    50%{ transform: translateY(-10px) rotate(var(--r,0deg)); }
+  }
+
+  .signature{
+    position:relative; z-index:5;
+    margin: 10px auto 40px;
+    text-align:center;
+    padding: 20px 0;
+  }
+  .signature .sig-text{
+    text-decoration:none;
+    cursor:pointer;
+    position:relative;
+    display:inline-block;
+    font-family: 'Brush Script MT', 'Segoe Script', cursive;
+    font-size:52px;
+    line-height:1;
+    background: linear-gradient(90deg, #ffd27a, #ff2d78 45%, #ff8ac2, #ffd27a);
+    background-size: 300% 100%;
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    animation: shimmer 4s linear infinite, pulseGlow 2.6s ease-in-out infinite;
+  }
+  @keyframes shimmer{
+    0%{ background-position: 0% 50%; }
+    100%{ background-position: 300% 50%; }
+  }
+  @keyframes pulseGlow{
+    0%,100%{ filter: drop-shadow(0 0 10px rgba(255,45,120,0.4)) drop-shadow(0 0 2px rgba(255,210,122,0.3)); transform: scale(1); }
+    50%{ filter: drop-shadow(0 0 26px rgba(255,45,120,0.85)) drop-shadow(0 0 10px rgba(255,210,122,0.6)); transform: scale(1.035); }
+  }
+  .sig-spark{
+    position:absolute;
+    font-size:14px;
+    color:#ffd27a;
+    opacity:0;
+    pointer-events:none;
+    animation: sparkFloat 3.2s ease-in-out infinite;
+    text-shadow: 0 0 8px rgba(255,210,122,0.9);
+  }
+  @keyframes sparkFloat{
+    0%{ opacity:0; transform: translateY(6px) scale(0.6); }
+    20%{ opacity:1; }
+    70%{ opacity:0.8; }
+    100%{ opacity:0; transform: translateY(-26px) scale(1.1); }
+  }
+
+  .hint{
+    text-align:center;
+    font-family: 'Courier New', monospace;
+    font-size:11px;
+    color:#7c8aa8;
+    letter-spacing:0.08em;
+    padding-bottom:20px;
+    position:relative; z-index:5;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <canvas id="stars"></canvas>
+  <canvas id="heart"></canvas>
+
+  <div class="topbar">
+    <div class="title-script">Une constellation pour toi</div>
+    <div class="name-line">Dédié à
+      <input class="name-input" id="nameInput" value="mon amour" maxlength="24">
+    </div>
+  </div>
+
+  <div class="tiny-hint">appuies tu les icônes</div>
+  <div class="gallery-zone" id="galleryZone"></div>
+
+  <div class="signature" id="signature">
+    <a class="sig-text" href="lettre.html">Sema forever</a>
+  </div>
+
+  <div class="hint">touche l'écran pour raviver les étoiles ✦</div>
+</div>
+
+<script>
+// ---------- Starfield ----------
+const starsCanvas = document.getElementById('stars');
+const sctx = starsCanvas.getContext('2d');
+let stars = [];
+
+function resizeCanvases(){
+  const stage = document.querySelector('.stage');
+  const w = stage.clientWidth, h = stage.clientHeight;
+  [starsCanvas, document.getElementById('heart')].forEach(c=>{
+    c.width = w; c.height = h;
+  });
+  initStars(w,h);
+}
+
+function initStars(w,h){
+  const count = Math.floor((w*h)/3500);
+  stars = Array.from({length:count}, ()=>({
+    x: Math.random()*w,
+    y: Math.random()*h,
+    r: Math.random()*1.4 + 0.3,
+    tw: Math.random()*Math.PI*2,
+    speed: Math.random()*0.02 + 0.005
+  }));
+}
+
+function drawStars(t){
+  const w = starsCanvas.width, h = starsCanvas.height;
+  sctx.clearRect(0,0,w,h);
+  for(const s of stars){
+    const alpha = 0.4 + 0.6*Math.abs(Math.sin(s.tw + t*s.speed*50));
+    sctx.beginPath();
+    sctx.fillStyle = `rgba(255,255,255,${alpha})`;
+    sctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    sctx.fill();
+  }
+}
+
+// ---------- Heart particle field ----------
+const heartCanvas = document.getElementById('heart');
+const hctx = heartCanvas.getContext('2d');
+let heartParticles = [];
+
+function heartPoint(t, scale, cx, cy){
+  // parametric heart curve
+  const x = 16*Math.pow(Math.sin(t),3);
+  const y = 13*Math.cos(t) - 5*Math.cos(2*t) - 2*Math.cos(3*t) - Math.cos(4*t);
+  return { x: cx + x*scale, y: cy - y*scale };
+}
+
+function initHeart(){
+  const w = heartCanvas.width, h = heartCanvas.height;
+  const cx = w/2, cy = h*0.30;
+  const scale = Math.min(w,h)*0.016;
+  heartParticles = [];
+  const N = 260;
+  for(let i=0;i<N;i++){
+    const t = (i/N)*Math.PI*2;
+    const jitter = (Math.random()-0.5)*6;
+    const target = heartPoint(t, scale, cx, cy);
+    heartParticles.push({
+      x: cx + (Math.random()-0.5)*w,
+      y: cy + (Math.random()-0.5)*h,
+      tx: target.x + jitter,
+      ty: target.y + jitter,
+      size: Math.random()*2 + 1,
+      hue: 320 + Math.random()*30
+    });
+  }
+}
+
+function drawHeart(progress){
+  const w = heartCanvas.width, h = heartCanvas.height;
+  hctx.clearRect(0,0,w,h);
+  for(const p of heartParticles){
+    const x = p.x + (p.tx - p.x)*progress;
+    const y = p.y + (p.ty - p.y)*progress;
+    hctx.beginPath();
+    hctx.fillStyle = `hsla(${p.hue}, 100%, 75%, 0.9)`;
+    hctx.shadowColor = `hsla(${p.hue}, 100%, 70%, 0.9)`;
+    hctx.shadowBlur = 6;
+    hctx.arc(x,y,p.size,0,Math.PI*2);
+    hctx.fill();
+  }
+}
+
+let animProgress = 0;
+function animate(t){
+  drawStars(t/1000);
+  animProgress = Math.min(1, animProgress + 0.01);
+  const eased = 1 - Math.pow(1-animProgress, 3);
+  drawHeart(eased);
+  requestAnimationFrame(animate);
+}
+
+window.addEventListener('resize', resizeCanvases);
+starsCanvas.addEventListener('touchstart', pulse);
+starsCanvas.addEventListener('click', pulse);
+function pulse(){
+  animProgress = 0.3;
+}
+
+// ---------- Floating photo cards ----------
+const labels = ["Te Amo","I Love You","Amor de mi Vida","Mon Amour","Pour Toujours","Ma Douce","Notre Histoire","Toujours Toi"];
+const emojis = ["💌","🌹","💫","💍","🕊️","📷","💞","✨"];
+
+function layoutCards(){
+  const zone = document.getElementById('galleryZone');
+  zone.innerHTML = '';
+  const w = zone.clientWidth, h = zone.clientHeight;
+  const positions = [
+    {xp:0.50, yp:0.44}, {xp:0.34, yp:0.52}, {xp:0.66, yp:0.52},
+    {xp:0.20, yp:0.62}, {xp:0.80, yp:0.62},
+    {xp:0.15, yp:0.78}, {xp:0.50, yp:0.86}, {xp:0.85, yp:0.76}
+  ];
+  positions.forEach((pos, i)=>{
+    const card = document.createElement('div');
+    card.className = 'photo-card';
+    const rot = (Math.random()*10 - 5).toFixed(1);
+    card.style.setProperty('--r', rot+'deg');
+    card.style.left = (pos.xp*w - 37) + 'px';
+    card.style.top = (pos.yp*h - 37) + 'px';
+    card.style.animationDelay = (i*0.4)+'s';
+    card.textContent = emojis[i % emojis.length];
+
+    const label = document.createElement('div');
+    label.className = 'label';
+    label.textContent = labels[i % labels.length];
+    card.appendChild(label);
+
+    card.addEventListener('click', ()=> triggerHeartOrbit(card));
+
+    zone.appendChild(card);
+  });
+}
+
+function triggerHeartOrbit(card){
+  // remove any existing orbit/message on this card
+  card.querySelectorAll('.orbit-wrap, .click-message').forEach(el=>el.remove());
+
+  const wrap = document.createElement('div');
+  wrap.className = 'orbit-wrap';
+  const heartCount = 6;
+  for(let i=0;i<heartCount;i++){
+    const h = document.createElement('div');
+    h.className = 'orbit-heart';
+    h.textContent = '❤';
+    h.style.setProperty('--a', (i*(360/heartCount))+'deg');
+    h.style.setProperty('--rad', '55px');
+    wrap.appendChild(h);
+  }
+  card.appendChild(wrap);
+  setTimeout(()=> wrap.remove(), 1900);
+
+  const msg = document.createElement('div');
+  msg.className = 'click-message';
+  msg.textContent = 'ma sema d\'amour';
+  card.appendChild(msg);
+  setTimeout(()=> msg.remove(), 1900);
+}
+
+// ---------- Signature sparkles ----------
+function spawnSpark(){
+  const sig = document.getElementById('signature');
+  const spark = document.createElement('div');
+  spark.className = 'sig-spark';
+  spark.textContent = ['✦','✧','✨','·'][Math.floor(Math.random()*4)];
+  const w = sig.clientWidth, h = sig.clientHeight;
+  spark.style.left = (Math.random()*w) + 'px';
+  spark.style.top = (h*0.3 + Math.random()*h*0.4) + 'px';
+  spark.style.animationDuration = (2.4 + Math.random()*1.6) + 's';
+  sig.appendChild(spark);
+  setTimeout(()=> spark.remove(), 4200);
+}
+setInterval(spawnSpark, 260);
+
+// ---------- Init ----------
+function init(){
+  resizeCanvases();
+  initHeart();
+  layoutCards();
+  requestAnimationFrame(animate);
+}
+window.addEventListener('resize', ()=>{ initHeart(); layoutCards(); });
+init();
+</script>
+</body>
+</html>
